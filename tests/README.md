@@ -21,3 +21,11 @@ This directory contains automated tests for RetailPulse AI.
 
 Run `python -m pytest` from the repository root. Add focused tests alongside
 new workflows and regressions.
+
+## Proposed next steps
+
+- Add cases for equal-period comparisons, incomplete periods and zero denominators as those features are built.
+- Exercise chronological splits, leakage safeguards and forecast eligibility with small deterministic fixtures.
+- Check keyboard access and deployment smoke tests when interface or hosting behavior changes.
+
+See the [project roadmap](../README.md#-project-roadmap).

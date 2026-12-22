@@ -6,6 +6,8 @@ RetailPulse AI is an interactive retail analytics portfolio project built with P
 
 **For visitors:** the built-in retail data is historical, not a live business feed. Start with Retail Intelligence or upload a CSV/XLSX file. Insights are deterministic analysis, not generative AI; forecasts and models are exploratory.
 
+[Preview](#-dashboard-preview) · [Get started](#-getting-started) · [Tests](#-automated-testing) · [Roadmap](#-project-roadmap)
+
 ## 📸 Dashboard Preview
 
 ![RetailPulse AI retail intelligence dashboard](assets/images/retailpulse-retail-intelligence.png)
@@ -205,6 +207,15 @@ container or application inputs, without publishing it to a registry.
 For a market-informed review, prioritized feature ideas, data requirements,
 and an implementation sequence, see the
 [Retail Analytics Opportunity Report](RETAIL_ANALYTICS_OPPORTUNITIES.md).
+
+**Proposed delivery sequence:** first make KPI definitions, filter context and
+data coverage visible beside results; next add equal-period sales drivers and
+evidence-linked decision briefs; then improve rolling forecast validation and
+independent model evaluation. Consider returns and customer workflows after
+checking input eligibility. Inventory, profitability and omnichannel features
+depend on data the current source does not establish. These are proposals, not
+implemented features. For each stage, verify calculations against exports,
+retain explicit unavailable states, and test privacy and performance limits.
 
 Planned and implemented enhancements include:
 

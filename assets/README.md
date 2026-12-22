@@ -6,7 +6,6 @@ This directory contains visual resources for the RetailPulse AI application.
 
 - `style.css` — dashboard typography, spacing, colors, and responsive styling
 - `images/` — portfolio screenshots captured from the live Hostless deployment
-- `logo.png` — optional project logo
 
 The portfolio screenshots show the executive overview, retail intelligence
 dashboard, Data Quality Lab, and Visual Explorer.
@@ -18,3 +17,8 @@ dashboard, Data Quality Lab, and Visual Explorer.
 - Use accessible color contrast and clear labels.
 - Do not rely on color alone to communicate information.
 - Keep the dashboard uncluttered and easy to navigate.
+
+## Proposed next steps
+
+- Refresh screenshots only after checking the deployed revision and remove sensitive data from captures.
+- Check chart labels, contrast and mobile layouts; keep descriptive alt text in the [main README](../README.md).

@@ -19,3 +19,11 @@ The dataset contains historical retail transactions used for sales analysis, cus
 - Keep raw data separate from processed analytical outputs.
 
 Run `python prepare_deployment.py` from the repository root to download the dataset when needed and generate the processed CSV files. The Docker image runs the same preparation script during its build.
+
+## Proposed next steps
+
+- Record source version, retrieval date, license and checksums for reproducible preparation.
+- Add data-contract checks for required fields and transaction classifications; document rejected and review records.
+- Keep any future customer or inventory datasets separate until their consent, retention and access requirements are established.
+
+See the [project roadmap](../README.md#-project-roadmap).

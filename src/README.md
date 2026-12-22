@@ -19,4 +19,10 @@ This directory contains reusable Python modules for RetailPulse AI.
 - Separate data processing, analysis, modelling, and presentation.
 - Test calculations before using them in the dashboard.
 
-See the project roadmap in the root README for remaining planned pages.
+## Proposed next steps
+
+- Make KPI definitions and filter context visible where results are displayed.
+- Add train-only type inference and independent or temporal evaluation before treating model metrics as production evidence.
+- Keep new workflows bounded and report unavailable states when required data is missing.
+
+See the [project roadmap](../README.md#-project-roadmap).
