@@ -3,6 +3,12 @@
 import pandas as pd
 import plotly.express as px
 from dash import dcc, html
+from src.pages.forecast_studio import build_forecast_panel
+from src.pages.model_evaluation import (
+    build_supervised_panel,
+    build_unsupervised_panel,
+)
+from src.pages.workflow_controls import dropdown as _dropdown
 from src.time_series import granularity_label, period_display, period_starts
 
 
@@ -581,239 +587,9 @@ def build_universal_analytics_panel():
                                     html.Div(id="universal-ml-suitability"),
                                 ],
                             ),
-                            html.Div(
-                                className="rp-analysis-detail-card",
-                                children=[
-                                    html.H3(
-                                        "Baseline model evaluation"
-                                    ),
-                                    html.P(
-                                        "Confirm a target column, choose an "
-                                        "evaluation mode, and run a baseline "
-                                        "comparison. Model workflows accept "
-                                        "up to 20,000 rows per run."
-                                    ),
-                                    html.Div(
-                                        className="rp-explorer-controls",
-                                        children=[
-                                            _dropdown(
-                                                "Target column",
-                                                "universal-ml-target",
-                                                [],
-                                                None,
-                                            ),
-                                            _dropdown(
-                                                "Evaluation mode",
-                                                "universal-ml-task",
-                                                [
-                                                    {
-                                                        "label": "Auto-detect",
-                                                        "value": "auto",
-                                                    },
-                                                    {
-                                                        "label": "Regression",
-                                                        "value": "regression",
-                                                    },
-                                                    {
-                                                        "label": "Classification",
-                                                        "value": "classification",
-                                                    },
-                                                ],
-                                                "auto",
-                                            ),
-                                        ],
-                                    ),
-                                    html.Div(
-                                        className="rp-upload-actions",
-                                        children=[
-                                            html.Button(
-                                                "Run baseline evaluation",
-                                                id="universal-ml-run-button",
-                                                className="rp-primary-action",
-                                            ),
-                                        ],
-                                    ),
-                                    html.Div(id="universal-ml-evaluation"),
-                                ],
-                            ),
-                            html.Div(
-                                className="rp-analysis-detail-card",
-                                children=[
-                                    html.H3(
-                                        "Clustering and anomaly analysis"
-                                    ),
-                                    html.P(
-                                        "Choose features explicitly. Results "
-                                        "are exploratory signals, not "
-                                        "automatic business decisions. Runs "
-                                        "are limited to 20,000 rows."
-                                    ),
-                                    html.Div(
-                                        className="rp-explorer-controls",
-                                        children=[
-                                            html.Div(
-                                                className="rp-explorer-field",
-                                                children=[
-                                                    html.Label(
-                                                        "Feature columns",
-                                                        htmlFor=(
-                                                            "universal-ml-features"
-                                                        ),
-                                                    ),
-                                                    dcc.Dropdown(
-                                                        id="universal-ml-features",
-                                                        options=[],
-                                                        value=[],
-                                                        multi=True,
-                                                        clearable=True,
-                                                        searchable=True,
-                                                    ),
-                                                ],
-                                            ),
-                                            _dropdown(
-                                                "Unsupervised workflow",
-                                                "universal-ml-unsupervised-type",
-                                                [
-                                                    {
-                                                        "label": "K-means clustering",
-                                                        "value": "clustering",
-                                                    },
-                                                    {
-                                                        "label": "Anomaly detection",
-                                                        "value": "anomaly",
-                                                    },
-                                                ],
-                                                "clustering",
-                                            ),
-                                            html.Div(
-                                                className="rp-explorer-field",
-                                                children=[
-                                                    html.Label(
-                                                        "Number of clusters",
-                                                        htmlFor=(
-                                                            "universal-ml-clusters"
-                                                        ),
-                                                    ),
-                                                    dcc.Input(
-                                                        id="universal-ml-clusters",
-                                                        type="number",
-                                                        min=2,
-                                                        max=10,
-                                                        step=1,
-                                                        value=3,
-                                                    ),
-                                                ],
-                                            ),
-                                        ],
-                                    ),
-                                    html.Div(
-                                        className="rp-upload-actions",
-                                        children=[
-                                            html.Button(
-                                                "Run unsupervised analysis",
-                                                id="universal-ml-unsupervised-run",
-                                                className="rp-primary-action",
-                                            ),
-                                        ],
-                                    ),
-                                    html.Div(
-                                        id="universal-ml-unsupervised-results"
-                                    ),
-                                ],
-                            ),
-                            html.Div(
-                                className="rp-analysis-detail-card",
-                                children=[
-                                    html.H3("Time-series forecasting"),
-                                    html.P(
-                                        "Choose a detected date and numeric "
-                                        "measure. Models are evaluated on a "
-                                        "chronological holdout."
-                                    ),
-                                    html.Div(
-                                        className="rp-explorer-controls",
-                                        children=[
-                                            _dropdown(
-                                                "Date column",
-                                                "universal-forecast-date",
-                                                [],
-                                                None,
-                                            ),
-                                            _dropdown(
-                                                "Numeric measure",
-                                                "universal-forecast-measure",
-                                                [],
-                                                None,
-                                            ),
-                                            _dropdown(
-                                                "Time granularity",
-                                                "universal-forecast-granularity",
-                                                [
-                                                    {
-                                                        "label": "Daily",
-                                                        "value": "daily",
-                                                    },
-                                                    {
-                                                        "label": "Weekly (Monday start)",
-                                                        "value": "weekly",
-                                                    },
-                                                ],
-                                                "daily",
-                                            ),
-                                            _dropdown(
-                                                "Period aggregation",
-                                                "universal-forecast-aggregation",
-                                                [
-                                                    {
-                                                        "label": "Sum",
-                                                        "value": "sum",
-                                                    },
-                                                    {
-                                                        "label": "Mean",
-                                                        "value": "mean",
-                                                    },
-                                                ],
-                                                "sum",
-                                            ),
-                                            html.Div(
-                                                className="rp-explorer-field",
-                                                children=[
-                                                    html.Label(
-                                                        "Forecast horizon (days or weeks)",
-                                                        id=(
-                                                            "universal-forecast-horizon-label"
-                                                        ),
-                                                        htmlFor=(
-                                                            "universal-forecast-horizon"
-                                                        ),
-                                                    ),
-                                                    dcc.Input(
-                                                        id="universal-forecast-horizon",
-                                                        type="number",
-                                                        min=1,
-                                                        max=28,
-                                                        step=1,
-                                                        value=28,
-                                                    ),
-                                                ],
-                                            ),
-                                        ],
-                                    ),
-                                    html.Div(
-                                        className="rp-upload-actions",
-                                        children=[
-                                            html.Button(
-                                                "Evaluate and forecast",
-                                                id="universal-forecast-run",
-                                                className="rp-primary-action",
-                                            ),
-                                        ],
-                                    ),
-                                    html.Div(
-                                        id="universal-forecast-results"
-                                    ),
-                                ],
-                            ),
+                            build_supervised_panel(),
+                            build_unsupervised_panel(),
+                            build_forecast_panel(),
                             html.Div(
                                 className="rp-analysis-detail-card",
                                 children=[
@@ -870,22 +646,6 @@ def build_universal_analytics_panel():
                         ],
                     ),
                 ],
-            ),
-        ],
-    )
-
-
-def _dropdown(label, element_id, options, value):
-    return html.Div(
-        className="rp-explorer-field",
-        children=[
-            html.Label(label, htmlFor=element_id),
-            dcc.Dropdown(
-                id=element_id,
-                options=options,
-                value=value,
-                clearable=False,
-                searchable=False,
             ),
         ],
     )

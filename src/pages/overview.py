@@ -17,9 +17,36 @@ def build_overview_page():
                     ),
                     html.H1("Your data. Your intelligence. Your decisions."),
                     html.P(
-                        "A workspace for exploring retail performance today "
-                        "and building toward broader data intelligence.",
+                        "Explore retail performance, investigate your own "
+                        "data, and compare evidence-based analytical baselines.",
                         className="rp-overview-lede",
+                    ),
+                    html.Div(
+                        className="rp-overview-actions",
+                        children=[
+                            dcc.Link(
+                                "Explore the retail demo",
+                                href="/retail",
+                                className="rp-primary-action",
+                            ),
+                            dcc.Link(
+                                "Upload your data",
+                                href="/data",
+                                className="rp-primary-action",
+                            ),
+                            dcc.Link(
+                                "Read the workspace guide",
+                                href="/documentation",
+                                className="rp-primary-action",
+                            ),
+                        ],
+                    ),
+                    html.P(
+                        "The demo uses historical UCI Online Retail data, "
+                        "not live sales. Uploads and settings are temporary "
+                        "and clear on browser refresh. Insights are "
+                        "deterministic, not generative AI.",
+                        className="rp-overview-note",
                     ),
                 ],
             ),
@@ -43,8 +70,8 @@ def build_overview_page():
                                 ]
                             ),
                             html.P(
-                                "Available experiences are clearly "
-                                "separated from planned capabilities.",
+                                "Choose an available workspace or use "
+                                "the navigation for more analysis tools.",
                                 className="rp-section-description",
                             ),
                         ],
@@ -113,9 +140,10 @@ def build_overview_page():
                                     ),
                                     html.H3("Your Data"),
                                     html.P(
-                                        "Upload a retail-compatible CSV or "
-                                        "XLSX file, review data-quality "
-                                        "checks, and download cleaned rows."
+                                        "Upload a CSV or XLSX file, inspect "
+                                        "its profile, and download the data. "
+                                        "Compatible retail uploads can also "
+                                        "power Retail Intelligence."
                                     ),
                                     dcc.Link(
                                         "Open Your Data",
@@ -183,10 +211,10 @@ def build_overview_page():
                                     ),
                                     html.H3("Visual Explorer"),
                                     html.P(
-                                        "Group retail transactions, choose "
-                                        "measures and valid aggregations, "
-                                        "filter matching records, and export "
-                                        "the summarized results."
+                                        "Explore retail transactions or "
+                                        "uploaded tables with charts, "
+                                        "statistics, insights, models, and "
+                                        "forecasts."
                                     ),
                                     dcc.Link(
                                         "Open Visual Explorer",

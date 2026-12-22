@@ -47,15 +47,21 @@ def test_url_routes_render_overview_and_retail_pages():
         ("/quality", "DATA QUALITY", 3),
         ("/explorer", "CHART BUILDER", 4),
         ("/reports", "Download analytical reports", 5),
+        ("/documentation", "Getting started", 6),
+        ("/workspace", "Active dataset", 7),
+        ("/insights", "AI Insights", 8),
+        ("/forecast", "Forecast Studio", 9),
+        ("/models", "Model Evaluation", 10),
+        ("/settings", "Default time granularity", 11),
     )
     for pathname, expected_content, active_link in routes:
         page = render_page(pathname)
         assert expected_content in str(page[0])
-        expected_classes = ["rp-nav-link"] * 6
+        expected_classes = ["rp-nav-link"] * 12
         expected_classes[active_link] = "rp-nav-link rp-nav-link-active"
-        assert page[1:7] == tuple(expected_classes)
-        assert page[7:13] == tuple(expected_classes)
-        assert page[13] is False
+        assert page[1:13] == tuple(expected_classes)
+        assert page[13:25] == tuple(expected_classes)
+        assert page[25] is False
 
 
 def test_unknown_route_returns_an_explicit_not_found_page():
@@ -65,12 +71,12 @@ def test_unknown_route_returns_an_explicit_not_found_page():
     page = render_page("/not-a-feature")
 
     assert "PAGE NOT FOUND" in str(page[0])
-    assert all(value == "rp-nav-link" for value in page[1:13])
-    assert page[13] is False
+    assert all(value == "rp-nav-link" for value in page[1:25])
+    assert page[25] is False
 
 
-def test_shell_marks_unavailable_areas_as_planned():
-    """Keep future destinations visible without making them active links."""
+def test_shell_links_available_areas():
+    """Keep all implemented destinations accessible."""
     layout_text = str(app.layout)
 
     assert "Your Data" in layout_text
@@ -78,8 +84,7 @@ def test_shell_marks_unavailable_areas_as_planned():
     assert "Report Centre" in layout_text
     assert "/data" in layout_text
     assert "/explorer" in layout_text
-    assert "Planned" in layout_text
-    assert "aria-disabled" in layout_text
+    assert "/settings" in layout_text
 
 
 def test_shell_keeps_uploads_in_browser_session_stores():

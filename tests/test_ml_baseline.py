@@ -28,11 +28,12 @@ def test_runs_regression_baseline_with_metrics():
     assert report["task_type"] == "regression"
     assert report["rows_used"] == rows
     assert report["feature_count"] >= 2
-    assert len(report["models"]) == 2
+    assert len(report["models"]) == 3
     assert {"MAE", "RMSE", "R2"} <= set(report["models"][0].keys())
     assert report["best_model"] in {
         "Linear Regression",
         "Random Forest Regressor",
+        "Mean Baseline",
     }
 
 
@@ -64,13 +65,14 @@ def test_runs_classification_baseline_with_confusion_matrix():
     assert report["task_type"] == "classification"
     assert report["rows_used"] == rows
     assert report["feature_count"] >= 2
-    assert len(report["models"]) == 2
+    assert len(report["models"]) == 3
     assert {"Accuracy", "Precision", "Recall", "F1"} <= set(
         report["models"][0].keys()
     )
     assert report["best_model"] in {
         "Logistic Regression",
         "Random Forest Classifier",
+        "Majority Class Baseline",
     }
     assert report["confusion_matrix"] is not None
     assert len(report["confusion_matrix"]["labels"]) == 2

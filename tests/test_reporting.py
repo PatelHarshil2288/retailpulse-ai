@@ -76,6 +76,9 @@ def test_excel_report_contains_required_sheets_and_safe_text():
         "Analytical Findings",
         "Processed Results",
         "Time Series",
+        "Relationships",
+        "Forecast Comparison",
+        "Forecast",
     ]
     category_values = [
         cell.value
@@ -125,3 +128,6 @@ def test_report_center_exposes_download_controls():
     assert "report-summary-button" in page_text
     assert "report-data-button" in page_text
     assert "report-time-granularity" in page_text
+    assert "report-date" in page_text
+    assert "report-measure" in page_text
+    assert "report-focus" in page_text

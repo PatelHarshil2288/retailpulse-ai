@@ -16,6 +16,7 @@ from dash import (
 )
 from dash.exceptions import PreventUpdate
 from src.ai_insights import generate_deterministic_ai_insights
+from src.insight_relationships import analyze_numeric_relationships, relationship_findings
 from src.data_processing import REQUIRED_COLUMNS
 from src.ml_baseline import run_baseline_model_evaluation
 from src.ml_suitability import assess_ml_suitability
@@ -82,7 +83,19 @@ from src.pages.quality_lab import (
     build_quality_lab_content,
     build_quality_lab_page,
 )
-from src.pages.report_center import build_report_center_page
+from src.pages.report_center import build_report_center_page, register_report_field_callbacks
+from src.pages.documentation import build_documentation_page
+from src.pages.workspace_hub import (
+    build_workspace_hub_page,
+    register_workspace_hub_callbacks,
+)
+from src.pages.insights import build_insights_page, register_insights_callbacks
+from src.pages.forecast_studio import build_forecast_studio_page, register_forecast_readiness_callback
+from src.pages.model_evaluation import (
+    build_model_evaluation_page,
+    register_model_page_callbacks,
+)
+from src.pages.settings import build_settings_page, register_settings_callbacks
 from src.reporting import (
     build_report_context,
     create_excel_report,
@@ -155,7 +168,7 @@ sales["Product"] = (
 
 
 # Load transaction classifications for the data-quality summary.
-CLEANED_FILE = Path("data/processed/cleaned_transactions.csv")
+CLEANED_FILE = BASE_DIR / "data" / "processed" / "cleaned_transactions.csv"
 
 transaction_types = pd.read_csv(
     CLEANED_FILE,
@@ -410,6 +423,12 @@ MAX_DASH_REQUEST_BYTES = max(
     2 * MAX_ENCODED_STORE_BYTES + MAX_CALLBACK_METADATA_BYTES,
 )
 server.config["MAX_CONTENT_LENGTH"] = MAX_DASH_REQUEST_BYTES
+register_workspace_hub_callbacks(app)
+register_insights_callbacks(app)
+register_model_page_callbacks(app)
+register_report_field_callbacks(app)
+register_forecast_readiness_callback(app)
+register_settings_callbacks(app)
 
 
 card_style = {
@@ -1558,12 +1577,24 @@ def _has_workspace_payload(dataset_store):
     Output("nav-quality-desktop", "className"),
     Output("nav-explorer-desktop", "className"),
     Output("nav-reports-desktop", "className"),
+    Output("nav-documentation-desktop", "className"),
+    Output("nav-workspace-desktop", "className"),
+    Output("nav-insights-desktop", "className"),
+    Output("nav-forecast-desktop", "className"),
+    Output("nav-models-desktop", "className"),
+    Output("nav-settings-desktop", "className"),
     Output("nav-overview-mobile", "className"),
     Output("nav-retail-mobile", "className"),
     Output("nav-data-mobile", "className"),
     Output("nav-quality-mobile", "className"),
     Output("nav-explorer-mobile", "className"),
     Output("nav-reports-mobile", "className"),
+    Output("nav-documentation-mobile", "className"),
+    Output("nav-workspace-mobile", "className"),
+    Output("nav-insights-mobile", "className"),
+    Output("nav-forecast-mobile", "className"),
+    Output("nav-models-mobile", "className"),
+    Output("nav-settings-mobile", "className"),
     Output("mobile-nav-details", "open"),
     Input("url", "pathname"),
 )
@@ -1576,8 +1607,11 @@ def render_page(pathname):
     def route_result(page, active_route=None):
         nav_classes = tuple(
             active_link_class if route == active_route else base_link_class
-            for route in ("/", "/retail", "/data", "/quality", "/explorer")
-            + ("/reports",)
+            for route in (
+                "/", "/retail", "/data", "/quality", "/explorer",
+                "/reports", "/documentation", "/workspace", "/insights",
+                "/forecast", "/models", "/settings",
+            )
         )
         return (page,) + nav_classes + nav_classes + (False,)
 
@@ -1598,6 +1632,24 @@ def render_page(pathname):
 
     if route == "/reports":
         return route_result(build_report_center_page(), "/reports")
+
+    if route == "/documentation":
+        return route_result(build_documentation_page(), "/documentation")
+
+    if route == "/workspace":
+        return route_result(build_workspace_hub_page(), "/workspace")
+
+    if route == "/insights":
+        return route_result(build_insights_page(), "/insights")
+
+    if route == "/forecast":
+        return route_result(build_forecast_studio_page(), "/forecast")
+
+    if route == "/models":
+        return route_result(build_model_evaluation_page(), "/models")
+
+    if route == "/settings":
+        return route_result(build_settings_page(), "/settings")
 
     return route_result(build_not_found_page(route))
 
@@ -1642,6 +1694,10 @@ def update_report_center_status(dataset_store):
     Input("report-data-button", "n_clicks"),
     Input("report-time-granularity", "value"),
     State("uploaded-dataset-store", "data"),
+    State("report-date", "value"),
+    State("report-measure", "value"),
+    State("report-aggregation", "value"),
+    State("report-focus", "value"),
     prevent_initial_call=True,
 )
 def download_analytical_report(
@@ -1651,12 +1707,20 @@ def download_analytical_report(
     data_clicks,
     time_granularity,
     dataset_store,
+    date_column,
+    measure_column,
+    aggregation,
+    focus_column,
 ):
     """Generate the selected report artifact from the browser-session upload."""
     return _build_analytical_report_download(
         callback_context.triggered_id,
         dataset_store,
         time_granularity,
+        date_column,
+        measure_column,
+        aggregation,
+        focus_column,
     )
 
 
@@ -1664,6 +1728,10 @@ def _build_analytical_report_download(
     triggered,
     dataset_store,
     time_granularity="daily",
+    date_column=None,
+    measure_column=None,
+    aggregation="mean",
+    focus_column=None,
 ):
     """Build the selected report artifact after validating its store input."""
     if triggered not in {
@@ -1701,6 +1769,10 @@ def _build_analytical_report_download(
             data,
             filename,
             time_granularity,
+            date_column,
+            measure_column,
+            aggregation,
+            focus_column,
         )
         if triggered == "report-pdf-button":
             payload = dcc.send_bytes(
@@ -1734,6 +1806,42 @@ def _build_analytical_report_download(
 )
 def update_dataset_source_notice(uploaded_data, workspace_data, pathname):
     """Make the active data source visible across app routes."""
+    if (
+        pathname in {"/workspace", "/insights", "/forecast", "/models"}
+        and workspace_data is not None
+    ):
+        if not isinstance(workspace_data, dict):
+            return (
+                "rp-data-source-notice",
+                html.Span(
+                    "The uploaded workspace store is invalid.",
+                    className="rp-upload-error",
+                ),
+            )
+        if "error" in workspace_data:
+            return (
+                "rp-data-source-notice",
+                html.Span(str(workspace_data["error"]), className="rp-upload-error"),
+            )
+        filename = workspace_data.get("filename")
+        if not isinstance(filename, str) or not filename.strip() or not isinstance(
+            workspace_data.get("payload"), str
+        ):
+            return (
+                "rp-data-source-notice",
+                html.Span(
+                    "The uploaded workspace store is invalid.",
+                    className="rp-upload-error",
+                ),
+            )
+        return (
+            "rp-data-source-notice",
+            [
+                html.Span(f"This analysis uses the uploaded dataset: {filename}."),
+                dcc.Link("Manage dataset", href="/data"),
+            ],
+        )
+
     if uploaded_data is not None:
         error = _retail_store_error(uploaded_data)
         if error:
@@ -2197,6 +2305,7 @@ def render_universal_analysis_overview(
         profile,
         dataset_store["filename"],
     )
+    relationships = analyze_numeric_relationships(data, profile)
     ml_report = assess_ml_suitability(data, profile)
     plan = html.Div(
         [
@@ -2278,6 +2387,14 @@ def render_universal_analysis_overview(
 
     ai_insights = [
         *[html.Li(item) for item in insight_report["findings"]],
+        *[html.Li(item) for item in relationship_findings(relationships)],
+        html.Li(
+            f"Relationships use {relationships['rows_analyzed']:,} of "
+            f"{relationships['total_rows']:,} rows and "
+            f"{relationships['columns_analyzed']:,} of "
+            f"{relationships['total_numeric_columns']:,} numeric columns; "
+            "correlation does not establish causation."
+        ),
         *[
             html.Li(f"Recommendation: {item}")
             for item in insight_report["recommendations"]

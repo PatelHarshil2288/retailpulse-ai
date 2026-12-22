@@ -2,7 +2,9 @@
 
 **Interactive Retail Analytics Dashboard | Python · Plotly Dash · Pandas**
 
-RetailPulse AI is an interactive retail analytics portfolio project built with Python, Pandas, Plotly, and Dash. Its Linux container is configured for Hostless as the primary host, with Render retained as a secondary target. Both use the same application and Dockerfile.
+RetailPulse AI is an interactive retail analytics portfolio project built with Python, Pandas, Plotly, and Dash. Render and Hostless use the same application and Dockerfile.
+
+**For visitors:** the built-in retail data is historical, not a live business feed. Start with Retail Intelligence or upload a CSV/XLSX file. Insights are deterministic analysis, not generative AI; forecasts and models are exploratory.
 
 ## 📸 Dashboard Preview
 
@@ -42,7 +44,13 @@ Screenshots are from the live Hostless deployment running commit `3a62f88`.
 - **Your Data:** Upload a CSV or XLSX file (up to 10 MB) for a bounded column profile, missing-value summary, and sample preview. Excel workbooks support worksheet selection; datasets can be downloaded as CSV.
 - **Data Quality Lab:** Review detected column types, missing values, exact duplicates, IQR-based outlier indicators, quality findings, and non-destructive cleaning recommendations for uploaded datasets.
 - **Visual Explorer:** Compare retail dimensions with bar, donut, or line charts, select daily or Monday-start weekly time periods, or switch to type-aware universal analysis for uploaded tables, including grouped charts, numeric statistics, deterministic AI insights, machine-learning suitability checks, target-confirmed baseline model evaluations, user-selected K-means clustering and Isolation Forest anomaly analysis, daily/weekly chronological baseline forecasting, correlations, date trends, filters, previews, and CSV export.
-- **Report Centre:** Generate a measured PDF report, a multi-sheet Excel workbook with a daily/weekly time-series sheet when date and numeric columns are available, a findings/recommendations CSV, or a CSV copy of the active uploaded dataset.
+- **Report Centre:** Choose report fields and generate PDF and Excel outputs with measured relationships, observed time-series trends, forecast availability, and chronological baseline forecasts when eligible. Export findings or the uploaded dataset as CSV.
+- **Data Workspace:** Review the active session dataset, its preview and retail compatibility, and navigate to analysis workflows. Upload, replace or clear the dataset on Your Data.
+- **AI Insights:** Review measured numeric relationships and their paired sample sizes, optionally focused on a selected numeric column, plus deterministic findings and limitations. No external AI calls are made.
+- **Forecast Studio:** Select date and numeric columns, aggregation, cadence and horizon; compare chronological holdout errors and inspect the resulting forecast and heuristic range.
+- **Model Evaluation:** Review ML suitability and run the same target-confirmed supervised baselines or feature-selected clustering and anomaly analyses available in Visual Explorer.
+- **Documentation:** Find the available workflows and their limits.
+- **Settings:** Set a session-only default daily or weekly cadence for forecast and report controls.
 
 Uploads are processed in memory and are not written to disk. Uploaded payloads, DataFrames, and derived profiles are not held in process-wide caches after callback use. Flask enforces a request-body ceiling sized for base64 upload and bounded browser-store payloads, while rejecting unbounded callback requests. The workspace accepts up to 100,000 rows, 200 columns, and 2,000,000 cells. CSV parsing checks row and cell bounds before materializing the full dataset; XLSX uploads are limited to 100 MB of declared uncompressed archive contents and checked worksheet dimensions. Uploads that include the eight retail transaction columns listed on the Your Data page can also be activated in Retail Intelligence, with prices interpreted in GBP. Other datasets remain available for inspection in Your Data and Universal Analytics; Retail Intelligence and the Data Quality Lab's retail-specific diagnostics continue to use the built-in UCI data when the upload is not retail-compatible. Refreshing the browser clears session uploads.
 
@@ -60,7 +68,11 @@ The **Data Quality Lab** profiles the uploaded dataset, including schema hints, 
 
 The **Visual Explorer** retains its retail-focused view for the built-in UCI dataset and supports daily or Monday-start weekly time periods. For any uploaded table, its universal mode detects column types, offers only compatible aggregations, filters and previews records, and exports grouped results. The same mode shows descriptive statistics for numeric columns, deterministic AI insight summaries derived from measured profile evidence, machine-learning suitability checks (dataset size, feature coverage, missingness, target readiness, class balance, leakage risk, and baseline workflow guidance), and target-confirmed baseline supervised model evaluations (regression or classification, with measured test-split metrics). Supervised and unsupervised ML runs are limited to 20,000 rows to bound resource use. Users can also explicitly select features for K-means clustering or Isolation Forest anomaly analysis; clustering includes cluster-size summaries and a silhouette score when calculable, while anomaly results are ranked review candidates rather than asserted errors. Uploaded datasets need at least 60 consecutive daily or 26 consecutive weekly observations for chronological baseline comparisons and forecasts of up to 28 days or 4 weeks; missing periods are not silently filled, and forecast ranges are labeled heuristic. The explorer includes Pearson correlation for numeric pairs, selectable daily/weekly mean trends where date and numeric columns are available, and data-driven analysis suggestions. Categorical chart results are limited to the top 15 groups, and row previews to 10 rows. Correlation is descriptive and does not imply causation; trend aggregation is labeled explicitly.
 
-The **Report Centre** produces PDF and Excel reports from the active in-memory upload. Choose daily or Monday-start weekly cadence for the automatically detected date/numeric time series. The PDF includes dataset overview, quality findings, numeric statistics, an evidence-based chart when suitable fields exist, the time series, deterministic insights, recommendations, methodology, analysis timestamp, and limitations. Excel reports provide separate summary, quality, statistical, categorical, findings, processed-results, and time-series sheets. Excel text is sanitized for workbook compatibility and long values are truncated to Excel's cell limit; the uploaded data is unchanged. CSV outputs are available for the analytical summary and uploaded data.
+The **Report Centre** produces PDF and Excel reports from the active in-memory upload. Select the date column, numeric measure, mean or sum aggregation, daily or Monday-start weekly cadence, and an optional numeric relationship focus. Reports describe observed periods, gaps, and latest-period changes. When the selected series has enough consecutive history, they also include chronological baseline comparisons, future values, and heuristic ranges; otherwise they give the reason forecasts are unavailable. The PDF shows up to 120 observed points in its chart and the latest 60 periods in its table. Excel includes all observed periods and separate relationship, forecast-comparison, and forecast sheets. Excel text is sanitized for workbook compatibility and long values are truncated to Excel's cell limit; the uploaded data is unchanged. CSV outputs are available for the analytical summary and uploaded data.
+
+**Interpreting results:** AI Insights and reports show up to five Pearson correlations, with pair counts. The calculation uses at most the first 20 numeric columns (including a selected focus) and 20,000 evenly spaced rows; sample ordering can influence results. At least 20 finite paired values are required, constant columns are omitted, and correlation does not establish causation. To forecast, a dataset must actually contain dates: row order or choosing “weekly” cannot create a time series. Choose a date and measure with at least 60 consecutive daily or 26 consecutive weekly periods. Missing periods are not automatically filled.
+
+Supervised model comparisons include a mean or majority-class baseline. Imputation, category encoding, and logistic-regression scaling use only training rows; however, column types are inferred on the full upload, and the same holdout selects the best model. Treat results as exploratory: inspect duplicates and class imbalance, avoid leakage, use temporal splits when appropriate, and validate on independent data.
 
 ## 🛠️ Technology Stack
 
@@ -158,9 +170,19 @@ Create a Hostless App, connect the GitHub repository and `main` branch, and sele
 
 The Hostless free allowance is shared across all apps, workers, and databases in the account. The app is configured to stay within that allowance by itself; other resources in the account also consume it. See [Hostless pricing](https://hostless.cloud/pricing) and the [Hostless first-app guide](https://docs.hostless.cloud/started).
 
-### 8. Render backup
+### 8. Deploy to Render
 
-The repository includes a Render Blueprint configured to build the same `Dockerfile`. If Hostless has an availability or compatibility issue, create a Render web service from the repository and apply `render.yaml`. The container reads Render's `PORT` environment variable, so the application code does not need a hosting-specific rewrite.
+The included [Render Blueprint](render.yaml) builds the same `Dockerfile` as Hostless:
+
+1. Push your commit to the Git branch connected to Render.
+2. For an **existing Docker web service**, check that its configured repository, branch, Dockerfile path (`Dockerfile`), and root build context match this repository. Leave the Docker command unset so the image's Gunicorn command runs; remove any conflicting start-command or `PORT` override.
+3. For a **new service**, create a Blueprint from this repository and select the intended branch. Alternatively, create a Docker web service using the same Dockerfile and set the HTTP health check path to `/`. An existing service's settings are not automatically changed just because `render.yaml` is committed.
+4. Deploy the new commit and check the Render build and application logs. The image downloads the public UCI dataset and prepares the processed files **during the build**; a failed UCI download prevents a successful build.
+5. Open the Render URL, try Retail Intelligence, and upload a small nonsensitive CSV to test the workspace and reports. The container binds `0.0.0.0` to Render's `PORT`; the default in the Docker image is `7860` for local runs.
+
+The Blueprint selects Render's free plan for a portfolio/demo deployment. According to [Render's free-service documentation](https://render.com/docs/free), free services spin down after inactivity, can take time to wake up, have an ephemeral filesystem and are not intended for production. The full demo dataset and analytical workloads may exceed free-tier resources; verify memory and logs on the actual service and upgrade if needed. No authentication is included: do not upload sensitive data to a publicly accessible deployment. Uploads and preferences are session-only and reset on browser refresh.
+
+These settings are prepared in the repository; the latest commit has not been verified on a live Render service. See the [Render Docker documentation](https://render.com/docs/docker) and [web-service documentation](https://render.com/docs/web-services) for current platform details.
 
 ## 🧪 Automated Testing
 
@@ -174,9 +196,15 @@ python -m pytest -v
 
 The tests cover data validation, transaction classification, CSV/XLSX upload handling, generic dataset profiling and quality findings, deterministic insight generation, machine-learning suitability checks, supervised baseline model evaluation, clustering and anomaly-analysis helpers, daily and weekly chronological forecasting, PDF/Excel report generation, universal statistics, grouping, correlation, and trend analysis, upload-to-dashboard data selection, KPI calculations, daily and weekly revenue and order trends, product revenue declines, country and date filtering, reset behavior, Visual Explorer aggregation/type checks, and raw/grouped CSV exports.
 
-GitHub Actions also builds the Docker image for pull requests and `main` changes to container or application inputs. The workflow validates the image without publishing it to a registry.
+GitHub Actions runs the Python test suite on pull requests and `main`. A
+separate workflow builds and HTTP-smoke-tests the Docker image for changes to
+container or application inputs, without publishing it to a registry.
 
 ## 🗺️ Project Roadmap
+
+For a market-informed review, prioritized feature ideas, data requirements,
+and an implementation sequence, see the
+[Retail Analytics Opportunity Report](RETAIL_ANALYTICS_OPPORTUNITIES.md).
 
 Planned and implemented enhancements include:
 
@@ -199,14 +227,31 @@ Planned and implemented enhancements include:
 - Hostless deployment live; Render backup target configured. ✅
 - Local Docker build/run verification. ✅
 - Portfolio screenshots for the dashboard, Data Quality Lab, and Visual Explorer. ✅
+- In-app workflow documentation. ✅
+- Dedicated Data Workspace, AI Insights, Forecast Studio and Model Evaluation pages. ✅
+- Session-only cadence settings, focused relationships, and eligible report forecasts. ✅
 
-The project roadmap reflects implemented work once it is validated in the dashboard and test suite.
+### Remaining work and limitations
+
+- Settings and uploaded datasets are session-only and reset on browser refresh.
+- Dedicated analysis pages share the existing uploaded dataset and engines
+  with Visual Explorer. They do not add generative AI, persistent model runs,
+  production-ready model validation, or automatic business decisions.
+- Add independent or cross-validation and temporal model splits, train-only
+  type inference, and duplicate-aware splitting before treating model metrics
+  as production evidence.
+- Add explicit missing-period policies, more forecast methods, and calibrated
+  uncertainty only after validating their assumptions and evaluation.
+- Add richer domain-specific insight templates, user-selected feature sets,
+  and opt-in saved report/model history with an explicit privacy design.
+- Validate the current image and workflows on both Hostless and Render before
+  treating either deployment as verified for this revision.
 
 ## 📌 Current Status
 
-**Hostless deployment live on `3a62f88` · Local Docker build/run validation completed**
-
-The full Python Dash application is preserved. Hostless is the primary target; Render is configured as a secondary target using the same Docker image.
+The full Python Dash application supports the same Docker image on Render and
+Hostless. Earlier screenshots and deployment observations refer to commit
+`3a62f88`; the current revision must be deployed and verified separately.
 
 ## 👨‍💻 Author
 
