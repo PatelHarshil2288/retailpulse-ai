@@ -2,7 +2,7 @@
 
 This directory contains automated tests for RetailPulse AI.
 
-## Planned tests
+## Covered areas
 
 - Data loading and schema validation
 - Missing values and duplicate handling
@@ -19,4 +19,5 @@ This directory contains automated tests for RetailPulse AI.
 - Validate assumptions before reporting analytical results.
 - Run tests before publishing important changes.
 
-Tests will be implemented alongside the corresponding application modules.
+Run `python -m pytest` from the repository root. Add focused tests alongside
+new workflows and regressions.

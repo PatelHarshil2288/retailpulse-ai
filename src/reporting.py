@@ -9,7 +9,8 @@ import numpy as np
 import pandas as pd
 from reportlab.graphics import renderPDF
 from reportlab.graphics.charts.barcharts import VerticalBarChart
-from reportlab.graphics.shapes import Drawing
+from reportlab.graphics.charts.lineplots import LinePlot
+from reportlab.graphics.shapes import Drawing, String
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4
@@ -27,7 +28,9 @@ from reportlab.platypus import (
 
 from src.ai_insights import generate_deterministic_ai_insights
 from src.data_profiling import profile_dataset
-from src.time_series import granularity_label, period_starts, validate_granularity
+from src.insight_relationships import analyze_numeric_relationships, relationship_findings
+from src.report_time_series import build_report_time_series
+from src.time_series import validate_granularity
 
 
 EXCEL_CELL_CHARACTER_LIMIT = 32_767
@@ -55,11 +58,15 @@ def _excel_safe_frame(frame):
     return result
 
 
-def build_report_context(data, dataset_name, time_granularity="daily"):
+def build_report_context(
+    data, dataset_name, time_granularity="daily", date_column=None,
+    measure_column=None, aggregation="mean", focus_column=None,
+):
     """Build report-ready analytical tables from the uploaded dataset."""
     validate_granularity(time_granularity)
     profile = profile_dataset(data)
     insights = generate_deterministic_ai_insights(profile, dataset_name)
+    relationships = analyze_numeric_relationships(data, profile, focus_column)
     analyzed_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     summary = profile["summary"]
 
@@ -212,6 +219,35 @@ def build_report_context(data, dataset_name, time_granularity="daily"):
         ],
     )
 
+    date_columns = [
+        item["name"] for item in profile["columns"]
+        if item["detected_type"] == "date"
+    ]
+    if date_column is not None and date_column not in date_columns:
+        raise ValueError("The selected report date column is not a detected date.")
+    if measure_column is not None and measure_column not in numeric_columns:
+        raise ValueError("The selected report measure is not a detected numeric column.")
+    date_column = date_column or (date_columns[0] if date_columns else None)
+    measure_column = measure_column or (numeric_columns[0] if numeric_columns else None)
+    time_analysis = build_report_time_series(
+        data, date_column, measure_column, time_granularity, aggregation
+    )
+    summary_frame = pd.concat(
+        [
+            summary_frame,
+            pd.DataFrame(
+                [
+                    {"Metric": "Report date column", "Value": date_column or "Unavailable"},
+                    {"Metric": "Report measure", "Value": measure_column or "Unavailable"},
+                    {"Metric": "Time granularity", "Value": time_granularity},
+                    {"Metric": "Period aggregation", "Value": aggregation},
+                    {"Metric": "Relationship focus", "Value": focus_column or "All numeric columns"},
+                    {"Metric": "Forecast status", "Value": time_analysis["forecast_status"]},
+                ]
+            ),
+        ],
+        ignore_index=True,
+    )
     finding_rows = []
     for kind, items in (
         ("Finding", insights["findings"]),
@@ -221,57 +257,21 @@ def build_report_context(data, dataset_name, time_granularity="daily"):
         finding_rows.extend(
             {"Type": kind, "Statement": item} for item in items
         )
+    finding_rows.extend(
+        {"Type": "Measured relationship", "Statement": item}
+        for item in relationship_findings(relationships)
+    )
+    finding_rows.extend(
+        {"Type": "Time-series finding", "Statement": item}
+        for item in time_analysis["findings"]
+    )
+    finding_rows.append(
+        {"Type": "Forecast status", "Statement": time_analysis["forecast_status"]}
+    )
     findings_frame = pd.DataFrame(
         finding_rows,
         columns=["Type", "Statement"],
     )
-    date_column = next(
-        (
-            item["name"]
-            for item in profile["columns"]
-            if item["detected_type"] == "date"
-        ),
-        None,
-    )
-    measure_column = next(
-        (
-            item["name"]
-            for item in profile["columns"]
-            if item["detected_type"] == "numeric"
-        ),
-        None,
-    )
-    time_series = pd.DataFrame(columns=["Period", "Mean"])
-    time_series_title = None
-    if date_column and measure_column:
-        dates = pd.to_datetime(
-            data[date_column],
-            errors="coerce",
-            format="mixed",
-            utc=True,
-        ).dt.tz_convert(None)
-        values = pd.to_numeric(data[measure_column], errors="coerce")
-        values = values.where(np.isfinite(values), np.nan)
-        pairs = pd.DataFrame(
-            {
-                "Date": dates,
-                "Value": values,
-            }
-        ).dropna()
-        if not pairs.empty:
-            pairs["Period"] = period_starts(
-                pairs["Date"],
-                time_granularity,
-            )
-            time_series = (
-                pairs.groupby("Period", as_index=False)["Value"]
-                .mean()
-                .rename(columns={"Value": f"Mean {measure_column}"})
-            )
-            time_series_title = (
-                f"{granularity_label(time_granularity)} mean of "
-                f"{measure_column} by {date_column}"
-            )
     return {
         "profile": profile,
         "insights": insights,
@@ -282,8 +282,10 @@ def build_report_context(data, dataset_name, time_granularity="daily"):
         "categorical": categorical_frame,
         "processed": processed_frame,
         "findings": findings_frame,
-        "time_series": time_series,
-        "time_series_title": time_series_title,
+        "time_series": time_analysis["series"],
+        "time_series_title": time_analysis["title"],
+        "time_analysis": time_analysis,
+        "relationships": relationships,
         "time_granularity": time_granularity,
     }
 
@@ -299,6 +301,12 @@ def create_excel_report(context):
         ("Analytical Findings", context["findings"]),
         ("Processed Results", context["processed"]),
         ("Time Series", context["time_series"]),
+        ("Relationships", pd.DataFrame(
+            context["relationships"]["relationships"],
+            columns=["column", "other_column", "correlation", "paired_values"],
+        )),
+        ("Forecast Comparison", context["time_analysis"]["metrics"]),
+        ("Forecast", context["time_analysis"]["forecast"]),
     )
     with pd.ExcelWriter(output, engine="openpyxl") as writer:
         for sheet_name, frame in sheets:
@@ -358,7 +366,7 @@ def _report_chart(data, profile):
         chart_data[measure] = pd.to_numeric(
             chart_data[measure],
             errors="coerce",
-        )
+        ).replace([np.inf, -np.inf], np.nan)
         grouped = (
             chart_data.dropna(subset=[measure])
             .groupby(category, dropna=False)[measure]
@@ -373,7 +381,11 @@ def _report_chart(data, profile):
         values = grouped.astype(float).tolist()
         title = f"Mean {measure} by {category}"
     else:
-        values = pd.to_numeric(data[measure], errors="coerce").dropna()
+        values = (
+            pd.to_numeric(data[measure], errors="coerce")
+            .replace([np.inf, -np.inf], np.nan)
+            .dropna()
+        )
         if values.empty:
             return None
         counts, edges = np.histogram(values, bins=min(10, max(3, int(np.sqrt(len(values)))))
@@ -407,6 +419,35 @@ def _report_chart(data, profile):
     chart.bars[0].fillColor = colors.HexColor("#4385ff")
     drawing.add(chart)
     return title, _DrawingFlowable(drawing)
+
+
+def _time_series_chart(time_series):
+    if len(time_series) < 2:
+        return None
+    positions = np.linspace(0, len(time_series) - 1, min(120, len(time_series)), dtype=int)
+    sample = time_series.iloc[positions]
+    start = pd.Timestamp(time_series.iloc[0, 0])
+    points = [
+        ((pd.Timestamp(period) - start).days, float(value))
+        for period, value in sample.itertuples(index=False, name=None)
+    ]
+    drawing = Drawing(175 * mm, 75 * mm)
+    chart = LinePlot()
+    chart.x = 16 * mm
+    chart.y = 14 * mm
+    chart.width = 145 * mm
+    chart.height = 52 * mm
+    chart.data = [points]
+    chart.lines[0].strokeColor = colors.HexColor("#4385ff")
+    chart.xValueAxis.valueMin = 0
+    chart.xValueAxis.valueMax = max(points[-1][0], 1)
+    chart.xValueAxis.labels.fontSize = 7
+    chart.yValueAxis.labels.fontSize = 7
+    drawing.add(chart)
+    drawing.add(
+        String(16 * mm, 3 * mm, f"Days since {start:%Y-%m-%d}", fontSize=8)
+    )
+    return _DrawingFlowable(drawing)
 
 
 def create_pdf_report(data, dataset_name, context):
@@ -545,8 +586,7 @@ def create_pdf_report(data, dataset_name, context):
     if time_series.empty:
         story.append(
             Paragraph(
-                "No valid date and numeric column pair was available for "
-                "daily or weekly time-series analysis.",
+                escape(context["time_analysis"]["forecast_status"]),
                 styles["BodyText"],
             )
         )
@@ -557,6 +597,18 @@ def create_pdf_report(data, dataset_name, context):
                 styles["Heading2"],
             )
         )
+        for item in context["time_analysis"]["findings"]:
+            story.append(Paragraph(f"• {escape(item)}", styles["BodyText"]))
+        chart = _time_series_chart(time_series)
+        if chart:
+            story.append(chart)
+            story.append(
+                Paragraph(
+                    "The chart shows up to 120 observed periods; missing "
+                    "periods are not filled and the horizontal axis uses elapsed days.",
+                    styles["SmallReport"],
+                )
+            )
         time_series_rows = [
             [str(column) for column in time_series.columns]
         ]
@@ -566,14 +618,14 @@ def create_pdf_report(data, dataset_name, context):
                     pd.Timestamp(row[0]).strftime("%Y-%m-%d"),
                     _display_number(row[1]),
                 ]
-                for row in time_series.head(60).itertuples(index=False, name=None)
+                for row in time_series.tail(60).itertuples(index=False, name=None)
             ]
         )
         story.append(_pdf_table(time_series_rows))
         if len(time_series) > 60:
             story.append(
                 Paragraph(
-                    f"PDF table limited to the first 60 of "
+                    f"PDF table limited to the latest 60 of "
                     f"{len(time_series):,} periods; the Excel workbook "
                     "contains the complete time series.",
                     styles["SmallReport"],
@@ -582,11 +634,68 @@ def create_pdf_report(data, dataset_name, context):
 
     story.extend(
         [
+            Spacer(1, 4 * mm),
+            Paragraph("Chronological forecast", styles["Heading1"]),
+            Paragraph(
+                escape(context["time_analysis"]["forecast_status"]),
+                styles["BodyText"],
+            ),
+        ]
+    )
+    metrics = context["time_analysis"]["metrics"]
+    forecast = context["time_analysis"]["forecast"]
+    if not metrics.empty:
+        story.append(Paragraph("Holdout model comparison", styles["Heading2"]))
+        story.append(
+            _pdf_table(
+                [["Model", "MAE", "RMSE"]]
+                + [
+                    [str(row["Model"]), _display_number(row["MAE"]), _display_number(row["RMSE"])]
+                    for row in metrics.to_dict("records")
+                ]
+            )
+        )
+    if not forecast.empty:
+        story.append(Paragraph("Forecast values", styles["Heading2"]))
+        story.append(
+            _pdf_table(
+                [["Period", "Forecast", "Lower range", "Upper range"]]
+                + [
+                    [
+                        pd.Timestamp(row["Period"]).strftime("%Y-%m-%d"),
+                        _display_number(row["Forecast"]),
+                        _display_number(row["Lower range"]),
+                        _display_number(row["Upper range"]),
+                    ]
+                    for row in forecast.to_dict("records")
+                ]
+            )
+        )
+
+    story.extend(
+        [
             PageBreak(),
             Paragraph("Important insights", styles["Heading1"]),
         ]
     )
     for item in context["insights"]["findings"]:
+        story.append(Paragraph(f"• {escape(item)}", styles["BodyText"]))
+    story.append(Paragraph("Measured numeric relationships", styles["Heading2"]))
+    relationships = context["relationships"]
+    story.append(
+        Paragraph(
+            f"Analyzed {relationships['rows_analyzed']:,} of "
+            f"{relationships['total_rows']:,} rows and "
+            f"{relationships['columns_analyzed']:,} of "
+            f"{relationships['total_numeric_columns']:,} numeric columns. "
+            "Pairs require at least 20 finite observations.",
+            styles["BodyText"],
+        )
+    )
+    relationship_items = relationship_findings(relationships)
+    if not relationship_items:
+        relationship_items = ["No eligible non-constant numeric pairs were found."]
+    for item in relationship_items:
         story.append(Paragraph(f"• {escape(item)}", styles["BodyText"]))
     story.extend(
         [

@@ -12,17 +12,6 @@ def _route_link(label, href, element_id):
     )
 
 
-def _planned_link(label):
-    return html.Div(
-        className="rp-nav-link rp-nav-planned",
-        **{"aria-disabled": "true"},
-        children=[
-            html.Span(label),
-            html.Span("Planned", className="rp-planned-badge"),
-        ],
-    )
-
-
 def _navigation_links(suffix):
     return [
         _route_link("Overview", "/", f"nav-overview-{suffix}"),
@@ -51,12 +40,16 @@ def _navigation_links(suffix):
             "/reports",
             f"nav-reports-{suffix}",
         ),
-        _planned_link("Data Workspace"),
-        _planned_link("AI Insights"),
-        _planned_link("Forecast Studio"),
-        _planned_link("Model Evaluation"),
-        _planned_link("Documentation"),
-        _planned_link("Settings"),
+        _route_link("Data Workspace", "/workspace", f"nav-workspace-{suffix}"),
+        _route_link("AI Insights", "/insights", f"nav-insights-{suffix}"),
+        _route_link("Forecast Studio", "/forecast", f"nav-forecast-{suffix}"),
+        _route_link("Model Evaluation", "/models", f"nav-models-{suffix}"),
+        _route_link(
+            "Documentation",
+            "/documentation",
+            f"nav-documentation-{suffix}",
+        ),
+        _route_link("Settings", "/settings", f"nav-settings-{suffix}"),
     ]
 
 
@@ -83,6 +76,11 @@ def build_app_shell():
             dcc.Store(id="uploaded-sales-store", storage_type="memory"),
             dcc.Store(id="uploaded-dataset-store", storage_type="memory"),
             dcc.Store(id="uploaded-file-store", storage_type="memory"),
+            dcc.Store(
+                id="preferences-store",
+                storage_type="memory",
+                data={"time_granularity": "daily"},
+            ),
             html.A(
                 "Skip to main content",
                 href="#page-content",
@@ -170,6 +168,11 @@ def build_app_shell():
                                 className="rp-page-container",
                                 tabIndex="-1",
                                 children=[
+                                    html.Div(
+                                        id="preferences-error",
+                                        className="rp-upload-error",
+                                        role="status",
+                                    ),
                                     html.Div(
                                         id="dataset-source-notice",
                                         className=(

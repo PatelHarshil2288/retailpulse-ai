@@ -2,13 +2,14 @@
 
 This directory contains reusable Python modules for RetailPulse AI.
 
-## Planned modules
+## Modules and pages
 
 - `data_processing.py` — data loading, validation, and cleaning
-- `analytics.py` — sales KPIs and business metrics
+- `universal_analytics.py` — general-purpose statistics and charts
 - `customer_segmentation.py` — RFM analysis and customer segments
-- `forecasting.py` — sales forecasting and model evaluation
-- `visualizations.py` — reusable Plotly charts
+- `revenue_forecasting.py` and `universal_forecasting.py` — forecasts and evaluation
+- `pages/` — individual dashboard pages, including the in-app guide
+- `ui/` — shared application shell
 
 ## Development principles
 
@@ -18,4 +19,4 @@ This directory contains reusable Python modules for RetailPulse AI.
 - Separate data processing, analysis, modelling, and presentation.
 - Test calculations before using them in the dashboard.
 
-Implementation will be added and tested incrementally.
+See the project roadmap in the root README for remaining planned pages.
